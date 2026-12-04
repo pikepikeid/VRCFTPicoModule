@@ -23,5 +23,6 @@
   "eye-gain-disabled": "視線ゲインは無効です",
   "eye-gain-failed": "eye_gain.txt の読み込みに失敗しました",
   "test-mode": "テストモード",
-  "extended-mode": "拡張モード"
+  "extended-mode": "PICO 4 Pro拡張モード",
+    "spacepro-mode": "PICO Space Proモード・実験的"
 }
