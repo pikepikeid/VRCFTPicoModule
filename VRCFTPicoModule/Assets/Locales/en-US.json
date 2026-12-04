@@ -23,5 +23,6 @@
     "eye-gain-disabled": "Eye gain disabled",
     "eye-gain-failed": "Failed to read eye_gain.txt",
     "test-mode": "TEST MODE",
-    "extended-mode": "EXTENDED MODE"
+    "extended-mode": "PICO 4 Pro MODE",
+    "spacepro-mode": "PICO Space Pro MODE (EXPERIMENTAL)"
 }

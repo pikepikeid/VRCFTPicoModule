@@ -92,25 +92,32 @@ public class ExtendedUpdater : Updater
     protected override void UpdateExpression(float[] pShape)
     {
         #region Values
+
+        var jawOpen = pShape[(int)BlendShape.Index.JawOpen];
+        var jawLeft = pShape[(int)BlendShape.Index.JawLeft];
+        var jawRight = pShape[(int)BlendShape.Index.JawRight];
+        var jawLeftRaw = pShape[(int)BlendShape.Index.JawLeft];
+        var jawRightRaw = pShape[(int)BlendShape.Index.JawRight];
+        var jawForward = pShape[(int)BlendShape.Index.JawForward];
+        var mouthClose = pShape[(int)BlendShape.Index.MouthClose];
+
+        var cheekSquintLeft = pShape[(int)BlendShape.Index.CheekSquint_L];
+        var cheekSquintRight = pShape[(int)BlendShape.Index.CheekSquint_R];
         var cheekPuff = pShape[(int)BlendShape.Index.CheekPuff];
 
         var noseSneerLeft = pShape[(int)BlendShape.Index.NoseSneer_L];
         var noseSneerRight = pShape[(int)BlendShape.Index.NoseSneer_R];
 
+        var mouthUpperUpLeft = pShape[(int)BlendShape.Index.MouthUpperUp_L];
+        var mouthUpperUpRight = pShape[(int)BlendShape.Index.MouthUpperUp_R];
         var mouthLowerDownLeft = pShape[(int)BlendShape.Index.MouthLowerDown_L];
         var mouthLowerDownRight = pShape[(int)BlendShape.Index.MouthLowerDown_R];
 
-        var mouthStretchLeft = pShape[(int)BlendShape.Index.MouthStretch_L];
-        var mouthStretchRight = pShape[(int)BlendShape.Index.MouthStretch_R];
+        var mouthFrownLeft = pShape[(int)BlendShape.Index.MouthFrown_L];
+        var mouthFrownRight = pShape[(int)BlendShape.Index.MouthFrown_R];
 
-        var mouthSmileLeft = pShape[(int)BlendShape.Index.MouthSmile_L];
-        var mouthSmileRight = pShape[(int)BlendShape.Index.MouthSmile_R];
-
-        var mouthUpperUpLeft = pShape[(int)BlendShape.Index.MouthUpperUp_L];
-        var mouthUpperUpRight = pShape[(int)BlendShape.Index.MouthUpperUp_R];
-
-        var mouthPressLeft = pShape[(int)BlendShape.Index.MouthPress_L];
-        var mouthPressRight = pShape[(int)BlendShape.Index.MouthPress_R];
+        var mouthDimpleLeft = pShape[(int)BlendShape.Index.MouthDimple_L];
+        var mouthDimpleRight = pShape[(int)BlendShape.Index.MouthDimple_R];
 
         var mouthLeft = pShape[(int)BlendShape.Index.MouthLeft];
         var mouthRight = pShape[(int)BlendShape.Index.MouthRight];
@@ -118,17 +125,16 @@ public class ExtendedUpdater : Updater
         var mouthLeftRaw = pShape[(int)BlendShape.Index.MouthLeft];
         var mouthRightRaw = pShape[(int)BlendShape.Index.MouthRight];
 
-        var mouthFrownLeft = pShape[(int)BlendShape.Index.MouthFrown_L];
-        var mouthFrownRight = pShape[(int)BlendShape.Index.MouthFrown_R];
-
-        var jawOpen = pShape[(int)BlendShape.Index.JawOpen];
-        var jawLeft = pShape[(int)BlendShape.Index.JawLeft];
-        var jawRight = pShape[(int)BlendShape.Index.JawRight];
-        var jawLeftRaw = pShape[(int)BlendShape.Index.JawLeft];
-        var jawRightRaw = pShape[(int)BlendShape.Index.JawRight];
-
+        var mouthPressLeft = pShape[(int)BlendShape.Index.MouthPress_L];
+        var mouthPressRight = pShape[(int)BlendShape.Index.MouthPress_R];
         var mouthShrugLower = pShape[(int)BlendShape.Index.MouthShrugLower];
         var mouthShrugUpper = pShape[(int)BlendShape.Index.MouthShrugUpper];
+
+        var mouthSmileLeft = pShape[(int)BlendShape.Index.MouthSmile_L];
+        var mouthSmileRight = pShape[(int)BlendShape.Index.MouthSmile_R];
+
+        var mouthStretchLeft = pShape[(int)BlendShape.Index.MouthStretch_L];
+        var mouthStretchRight = pShape[(int)BlendShape.Index.MouthStretch_R];
 
         var mouthFunnel = pShape[(int)BlendShape.Index.MouthFunnel];
         var mouthPucker = pShape[(int)BlendShape.Index.MouthPucker];
@@ -297,13 +303,13 @@ public class ExtendedUpdater : Updater
         SetParam(jawOpen, UnifiedExpressions.JawOpen);
         SetParam(jawLeft / 0.5f, UnifiedExpressions.JawLeft); // 口を開けたまま左に大きく動かせるように補正
         SetParam(jawRight / 0.5f, UnifiedExpressions.JawRight); // 口を開けたまま右に大きく動かせるように補正
-        SetParam(pShape, BlendShape.Index.JawForward, UnifiedExpressions.JawForward);
-        SetParam(pShape[(int)BlendShape.Index.MouthClose] / 0.65f, UnifiedExpressions.MouthClosed);
+        SetParam(jawForward, UnifiedExpressions.JawForward);
+        SetParam(mouthClose / 0.65f, UnifiedExpressions.MouthClosed);
         #endregion
 
         #region Cheek
-        SetParam(pShape, BlendShape.Index.CheekSquint_L, UnifiedExpressions.CheekSquintLeft);
-        SetParam(pShape, BlendShape.Index.CheekSquint_R, UnifiedExpressions.CheekSquintRight);
+        SetParam(cheekSquintLeft, UnifiedExpressions.CheekSquintLeft);
+        SetParam(cheekSquintRight, UnifiedExpressions.CheekSquintRight);
 
         var cheekMouthLeft = SmoothValue(pShape[(int)BlendShape.Index.MouthLeft], ref _lastMouthLeft);
         var cheekMouthRight = SmoothValue(pShape[(int)BlendShape.Index.MouthRight], ref _lastMouthRight);
@@ -358,8 +364,8 @@ public class ExtendedUpdater : Updater
         SetParam(mouthSlantOutput, UnifiedExpressions.MouthCornerSlantRight);
         SetParam(mouthLowerDownLeft, UnifiedExpressions.MouthLowerDownLeft);
         SetParam(mouthLowerDownRight, UnifiedExpressions.MouthLowerDownRight);
-        SetParam(pShape, BlendShape.Index.MouthDimple_L, UnifiedExpressions.MouthDimpleLeft);
-        SetParam(pShape, BlendShape.Index.MouthDimple_R, UnifiedExpressions.MouthDimpleRight);
+        SetParam(mouthDimpleLeft, UnifiedExpressions.MouthDimpleLeft);
+        SetParam(mouthDimpleRight, UnifiedExpressions.MouthDimpleRight);
         SetParam(mouthLeft, UnifiedExpressions.MouthUpperLeft);
         SetParam(mouthLeft, UnifiedExpressions.MouthLowerLeft);
         SetParam(mouthRight, UnifiedExpressions.MouthUpperRight);
@@ -379,10 +385,10 @@ public class ExtendedUpdater : Updater
         SetParam(mouthPucker, UnifiedExpressions.LipPuckerUpperRight);
         SetParam(mouthPucker, UnifiedExpressions.LipPuckerLowerLeft);
         SetParam(mouthPucker, UnifiedExpressions.LipPuckerLowerRight);
-        SetParam(pShape, BlendShape.Index.MouthRollUpper, UnifiedExpressions.LipSuckUpperLeft);
-        SetParam(pShape, BlendShape.Index.MouthRollUpper, UnifiedExpressions.LipSuckUpperRight);
-        SetParam(pShape, BlendShape.Index.MouthRollLower, UnifiedExpressions.LipSuckLowerLeft);
-        SetParam(pShape, BlendShape.Index.MouthRollLower, UnifiedExpressions.LipSuckLowerRight);
+        SetParam(mouthRollUpper, UnifiedExpressions.LipSuckUpperLeft);
+        SetParam(mouthRollUpper, UnifiedExpressions.LipSuckUpperRight);
+        SetParam(mouthRollLower, UnifiedExpressions.LipSuckLowerLeft);
+        SetParam(mouthRollLower, UnifiedExpressions.LipSuckLowerRight);
         #endregion
 
         #region Tongue

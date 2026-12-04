@@ -14,7 +14,8 @@ public enum TrackingMode
 {
     Test = 0,
     VRCFTPicoModule = 1,
-    Extended = 2
+    Extended = 2,
+    SpacePro = 3
 }
 public class ModuleConfig
 {
@@ -98,6 +99,9 @@ public class VRCFTPicoModule : ExtTrackingModule
 
                 TrackingMode.Extended =>
                     new ExtendedUpdater(_multicastClient!, Logger, false, _config),
+                    
+                TrackingMode.SpacePro =>
+                    new SpaceProUpdater(_multicastClient!, Logger, false, _config),
 
                 _ =>
                     new Updater(_multicastClient!, Logger, false, _config)
@@ -130,6 +134,13 @@ public class VRCFTPicoModule : ExtTrackingModule
 
             TrackingMode.Extended =>
                 new ExtendedUpdater(
+                    _udpClient,
+                    Logger,
+                    _port == Ports[1],
+                    _config),
+
+            TrackingMode.SpacePro =>
+                new SpaceProUpdater(
                     _udpClient,
                     Logger,
                     _port == Ports[1],
@@ -342,10 +353,19 @@ public class VRCFTPicoModule : ExtTrackingModule
         {
             TrackingMode.Test => $" [{T("test-mode")}]",
             TrackingMode.Extended => $" [{T("extended-mode")}]",
+            TrackingMode.SpacePro => $" [{T("spacepro-mode")}]",
             _ => ""
         };
         ModuleInformation.Name = "VRCFTPicoModule (modified) / " + moduleTrackingStatus + moduleProtocol + modeTag;
-        var stream = GetType().Assembly.GetManifestResourceStream("VRCFTPicoModule.Assets.pico.png");
+        var imageResource = _config.Mode switch
+        {
+            TrackingMode.Test or TrackingMode.SpacePro =>
+                "VRCFTPicoModule.Assets.pico2.png",
+
+            _ =>
+                "VRCFTPicoModule.Assets.pico.png"
+        };
+        var stream = GetType().Assembly.GetManifestResourceStream(imageResource);
         ModuleInformation.StaticImages = stream != null ? [stream] : ModuleInformation.StaticImages;
     }
 

@@ -1,0 +1,345 @@
+﻿using System;
+using System.Net.Sockets;
+using Microsoft.Extensions.Logging;
+using VRCFaceTracking;
+using VRCFaceTracking.Core.Params.Expressions;
+using VRCFTPicoModule.Data;
+
+namespace VRCFTPicoModule.Utils;
+
+public class SpaceProUpdater : Updater
+{
+    public SpaceProUpdater(
+        UdpClient udpClient,
+        ILogger logger,
+        bool isLegacy,
+        ModuleConfig config)
+        : base(udpClient, logger, isLegacy, config)
+    {
+    }
+    private bool _tongueDetected;
+
+    protected override void UpdateEye(float[] pShape)
+    {
+        var eye = UnifiedTracking.Data.Eye;
+        var leftBlink = pShape[(int)BlendShape.Index.EyeBlink_L];
+        var rightBlink = pShape[(int)BlendShape.Index.EyeBlink_R];
+        var leftOpenness = 1f - pShape[(int)BlendShape.Index.EyeBlink_L];
+        var rightOpenness = 1f - pShape[(int)BlendShape.Index.EyeBlink_R];
+
+        // アイトラの精度が上がったことでQuest Proのようにウィンクしにくくなっているかもしれないと予想し、PICO 4 Proのように目を閉じやすいようにしてみる試み
+        #region LeftEye
+        if (leftOpenness <= 0.4f)
+        {
+            eye.Left.Openness = 0.4f * MathF.Pow(Math.Clamp((leftOpenness - 0.2f) / 0.2f, 0f, 1f), 6f);
+        }
+        else
+        {
+            eye.Left.Openness = leftOpenness;
+        }
+        eye.Left.Gaze.x = (pShape[(int)BlendShape.Index.EyeLookIn_L] - pShape[(int)BlendShape.Index.EyeLookOut_L]) * _config.EyeGainX;
+        eye.Left.Gaze.y = (pShape[(int)BlendShape.Index.EyeLookUp_L] - pShape[(int)BlendShape.Index.EyeLookDown_L]) * _config.EyeGainY;
+        #endregion
+
+        #region RightEye
+        if (rightOpenness <= 0.4f)
+        {
+            eye.Right.Openness = 0.4f * MathF.Pow(Math.Clamp((rightOpenness - 0.2f) / 0.2f, 0f, 1f), 6f);
+        }
+        else
+        {
+            eye.Right.Openness = rightOpenness;
+        }
+        eye.Right.Gaze.x = (pShape[(int)BlendShape.Index.EyeLookOut_R] - pShape[(int)BlendShape.Index.EyeLookIn_R]) * _config.EyeGainX;
+        eye.Right.Gaze.y = (pShape[(int)BlendShape.Index.EyeLookUp_R] - pShape[(int)BlendShape.Index.EyeLookDown_R]) * _config.EyeGainY;
+        #endregion
+
+        #region Brow
+        SetParam(pShape, BlendShape.Index.BrowInnerUp, UnifiedExpressions.BrowInnerUpLeft);
+        SetParam(pShape, BlendShape.Index.BrowInnerUp, UnifiedExpressions.BrowInnerUpRight);
+        SetParam(pShape, BlendShape.Index.BrowOuterUp_L, UnifiedExpressions.BrowOuterUpLeft);
+        SetParam(pShape, BlendShape.Index.BrowOuterUp_R, UnifiedExpressions.BrowOuterUpRight);
+        SetParam(pShape, BlendShape.Index.BrowDown_L, UnifiedExpressions.BrowLowererLeft);
+        SetParam(pShape, BlendShape.Index.BrowDown_L, UnifiedExpressions.BrowPinchLeft);
+        SetParam(pShape, BlendShape.Index.BrowDown_R, UnifiedExpressions.BrowLowererRight);
+        SetParam(pShape, BlendShape.Index.BrowDown_R, UnifiedExpressions.BrowPinchRight);
+        #endregion
+
+        #region Eye
+        SetParam(pShape, BlendShape.Index.EyeSquint_L, UnifiedExpressions.EyeSquintLeft);
+        SetParam(pShape, BlendShape.Index.EyeSquint_R, UnifiedExpressions.EyeSquintRight);
+        SetParam(pShape, BlendShape.Index.EyeWide_L, UnifiedExpressions.EyeWideLeft);
+        SetParam(pShape, BlendShape.Index.EyeWide_R, UnifiedExpressions.EyeWideRight);
+        #endregion
+    }
+
+    protected override void UpdateExpression(float[] pShape)
+    {
+        #region Values
+        var jawOpen = pShape[(int)BlendShape.Index.JawOpen];
+        var jawLeft = pShape[(int)BlendShape.Index.JawLeft];
+        var jawRight = pShape[(int)BlendShape.Index.JawRight];
+        var jawLeftRaw = pShape[(int)BlendShape.Index.JawLeft];
+        var jawRightRaw = pShape[(int)BlendShape.Index.JawRight];
+        var jawForward = pShape[(int)BlendShape.Index.JawForward];
+        var mouthClose = pShape[(int)BlendShape.Index.MouthClose];
+
+        var cheekSquintLeft = pShape[(int)BlendShape.Index.CheekSquint_L];
+        var cheekSquintRight = pShape[(int)BlendShape.Index.CheekSquint_R];
+        var cheekPuff = pShape[(int)BlendShape.Index.CheekPuff];
+
+        var noseSneerLeft = pShape[(int)BlendShape.Index.NoseSneer_L];
+        var noseSneerRight = pShape[(int)BlendShape.Index.NoseSneer_R];
+
+        var mouthUpperUpLeft = pShape[(int)BlendShape.Index.MouthUpperUp_L];
+        var mouthUpperUpRight = pShape[(int)BlendShape.Index.MouthUpperUp_R];
+        var mouthLowerDownLeft = pShape[(int)BlendShape.Index.MouthLowerDown_L];
+        var mouthLowerDownRight = pShape[(int)BlendShape.Index.MouthLowerDown_R];
+
+        var mouthFrownLeft = pShape[(int)BlendShape.Index.MouthFrown_L];
+        var mouthFrownRight = pShape[(int)BlendShape.Index.MouthFrown_R];
+
+        var mouthDimpleLeft = pShape[(int)BlendShape.Index.MouthDimple_L];
+        var mouthDimpleRight = pShape[(int)BlendShape.Index.MouthDimple_R];
+
+        var mouthLeft = pShape[(int)BlendShape.Index.MouthLeft];
+        var mouthRight = pShape[(int)BlendShape.Index.MouthRight];
+        var mouthLR = Math.Max(mouthLeft, mouthRight);
+        var mouthLeftRaw = pShape[(int)BlendShape.Index.MouthLeft];
+        var mouthRightRaw = pShape[(int)BlendShape.Index.MouthRight];
+
+        var mouthPressLeft = pShape[(int)BlendShape.Index.MouthPress_L];
+        var mouthPressRight = pShape[(int)BlendShape.Index.MouthPress_R];
+        var mouthShrugLower = pShape[(int)BlendShape.Index.MouthShrugLower];
+        var mouthShrugUpper = pShape[(int)BlendShape.Index.MouthShrugUpper];
+
+        var mouthSmileLeft = pShape[(int)BlendShape.Index.MouthSmile_L];
+        var mouthSmileRight = pShape[(int)BlendShape.Index.MouthSmile_R];
+
+        var mouthStretchLeft = pShape[(int)BlendShape.Index.MouthStretch_L];
+        var mouthStretchRight = pShape[(int)BlendShape.Index.MouthStretch_R];
+
+        var mouthFunnel = pShape[(int)BlendShape.Index.MouthFunnel];
+        var mouthPucker = pShape[(int)BlendShape.Index.MouthPucker];
+        var mouthFunnelRaw = pShape[(int)BlendShape.Index.MouthFunnel];
+        var mouthPuckerRaw = pShape[(int)BlendShape.Index.MouthPucker];
+
+        var mouthRollLower = pShape[(int)BlendShape.Index.MouthRollLower];
+        var mouthRollUpper = pShape[(int)BlendShape.Index.MouthRollUpper];
+
+        var tongueOut = pShape[(int)BlendShape.Index.TongueOut];
+        var tongueLeft = MathF.Max(mouthLeftRaw, jawLeftRaw);
+        var tongueRight = MathF.Max(mouthRightRaw, jawRightRaw);
+        #endregion
+        #region Fix
+        // 各種補正セクション
+        // 全体的にノイズゲートを入れつつ、ある程度動いたら動作するように補正
+        // 左右差はできるだけ無くして、シンメトリー化する
+        // ハンドトラッキングのついでに動かしているようなカメラの配置で相当鈍いと思われるので、特にPICO 4 Proでも弱かった値は1.5～2倍ぐらいに増幅してみる
+
+        // 実機の挙動が不明な為、無難に小さな値では動作しないようにしつつ補正
+        jawOpen = MathF.Max(0f, (jawOpen - 0.1f) / 0.9f);
+        jawLeft = MathF.Max(0f, (jawLeft - 0.15f) / 0.85f) * 1.5f;
+        jawRight = MathF.Max(0f, (jawRight - 0.15f) / 0.85f) * 1.5f;
+        jawForward = MathF.Max(0f, (jawForward - 0.15f) / 0.85f);
+        mouthClose = MathF.Max(0f, (mouthClose - 0.1f) / 0.9f);
+
+        cheekSquintLeft = MathF.Max(0f, (cheekSquintLeft - 0.15f) / 0.85f);
+        cheekSquintRight = MathF.Max(0f, (cheekSquintRight - 0.15f) / 0.85f);
+
+        noseSneerLeft = MathF.Max(0f, (noseSneerLeft - 0.15f) / 0.85f);
+        noseSneerRight = MathF.Max(0f, (noseSneerRight - 0.15f) / 0.85f);
+
+        mouthUpperUpLeft = MathF.Max(0f, (mouthUpperUpLeft - 0.05f) / 0.95f);
+        mouthUpperUpRight = MathF.Max(0f, (mouthUpperUpRight - 0.05f) / 0.95f);
+        var mouthUpperUpSym = MathF.Max(mouthUpperUpLeft, mouthUpperUpRight) * 2f;
+
+        mouthLowerDownLeft = MathF.Max(0f, (mouthLowerDownLeft - 0.05f) / 0.95f);
+        mouthLowerDownRight = MathF.Max(0f, (mouthLowerDownRight - 0.05f) / 0.95f);
+        var mouthLowerDownSym = MathF.Max(mouthLowerDownLeft, mouthLowerDownRight) * 2f;
+
+        mouthFrownLeft = MathF.Max(0f, (mouthFrownLeft - 0.05f) / 0.95f);
+        mouthFrownRight = MathF.Max(0f, (mouthFrownRight - 0.05f) / 0.95f);
+        var mouthFrownSym = MathF.Max(mouthFrownLeft, mouthFrownRight) * 1.5f;
+
+        mouthDimpleLeft = MathF.Max(0f, (mouthDimpleLeft - 0.05f) / 0.95f);
+        mouthDimpleRight = MathF.Max(0f, (mouthDimpleRight - 0.05f) / 0.95f);
+
+        mouthSmileLeft = MathF.Max(0f, (mouthSmileLeft - 0.05f) / 0.95f);
+        mouthSmileRight = MathF.Max(0f, (mouthSmileRight - 0.05f) / 0.95f);
+        var mouthSmileSym = MathF.Max(mouthSmileLeft, mouthSmileRight) * 1.5f;
+        var mouthStretchSym = MathF.Max(mouthStretchLeft, mouthStretchRight) * 1.5f;
+        
+        var mouthPressSym = MathF.Max(mouthPressLeft, mouthPressRight);
+        var mouthPressSymRaw = mouthPressSym;
+
+        mouthFunnel = MathF.Max(0f, (mouthFunnel - 0.15f) / 0.85f);
+        mouthPucker = MathF.Max(0f, (mouthPucker - 0.15f) / 0.85f);
+
+        // Pucker、Funnel中はShrugやSmile、Press、NoseSneerを無効化
+        var rollAmount = MathF.Max(mouthRollUpper,mouthRollLower);
+        if (rollAmount > 0.3f ||
+            mouthPucker > 0.4f ||
+            mouthFunnel > 0.1f)
+        {
+            mouthShrugLower = 0f;
+            mouthShrugUpper = 0f;
+            mouthSmileSym = 0f;
+            mouthPressSym = 0f;
+            noseSneerLeft = 0f;
+            noseSneerRight = 0f;
+        }
+
+        // Slantを計算（とりあえずそのまま）
+        var mouthSlantOutput = MathF.Max(0f, mouthSmileSym - mouthRollLower);
+
+        // LipPuckerの25%をMouthTightenerに変換
+        var mouthTightener = mouthPucker / 4.0f;
+
+        // TongueOut関連
+        // どれぐらい拾えるか分からないので、とりあえず4倍してみる
+        tongueLeft = tongueLeft * 4f;
+        tongueRight = tongueRight * 4f;
+        // カメラが上からなので、舌を出しても隠れず映っているであろうmouthUpperUpを判定条件に追加
+        if (tongueOut > 0.75f && mouthUpperUpSym > 0.2f)
+        {
+            _tongueDetected = true;
+        }
+        if (_tongueDetected)
+        {
+            tongueOut = 1.0f;
+            mouthLeft = mouthLeft / 4.0f;
+            mouthRight = mouthRight / 4.0f;
+            jawLeft = jawLeft / 4.0f;
+            jawRight = jawRight / 4.0f;
+            mouthStretchLeft = 0f;
+            mouthStretchRight = 0f;
+            // 4倍した都合で舌が引っ込まなくなったら困るので判定条件を変更
+            if (tongueLeft < 0.15f && tongueRight < 0.15f && jawOpen < 0.25f)
+            {
+                _tongueDetected = false;
+            }
+        }
+        if (!_tongueDetected)
+        {
+            tongueOut = 0f;
+            tongueLeft = 0f;
+            tongueRight = 0f;
+        }
+        #endregion
+
+        #region Jaw
+        SetParam(jawOpen, UnifiedExpressions.JawOpen);
+        SetParam(jawLeft, UnifiedExpressions.JawLeft);
+        SetParam(jawRight, UnifiedExpressions.JawRight);
+        SetParam(jawForward, UnifiedExpressions.JawForward);
+        SetParam(mouthClose, UnifiedExpressions.MouthClosed);
+        #endregion
+
+        #region Cheek
+        SetParam(cheekSquintLeft, UnifiedExpressions.CheekSquintLeft);
+        SetParam(cheekSquintRight, UnifiedExpressions.CheekSquintRight);
+
+        var cheekMouthLeft = SmoothValue(pShape[(int)BlendShape.Index.MouthLeft] * 2f, ref _lastMouthLeft);
+        var cheekMouthRight = SmoothValue(pShape[(int)BlendShape.Index.MouthRight] * 2f, ref _lastMouthRight);
+
+        const float diffThreshold = 0.15f;
+
+        if (cheekPuff > 0.1f)
+        {
+            if (cheekMouthLeft > cheekMouthRight + diffThreshold)
+            {
+                SetParam(cheekPuff, UnifiedExpressions.CheekPuffLeft);
+                SetParam(cheekPuff * 4f + cheekMouthLeft, UnifiedExpressions.CheekPuffRight);
+            }
+            else if (cheekMouthRight > cheekMouthLeft + diffThreshold)
+            {
+                SetParam(cheekPuff * 4f + cheekMouthRight, UnifiedExpressions.CheekPuffLeft);
+                SetParam(cheekPuff, UnifiedExpressions.CheekPuffRight);
+            }
+            else
+            {
+                SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffLeft);
+                SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffRight);
+            }
+        }
+        else
+        {
+            SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffLeft);
+            SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffRight);
+        }
+        #endregion
+
+        #region Nose
+        SetParam(noseSneerLeft, UnifiedExpressions.NoseSneerLeft);
+        SetParam(noseSneerRight, UnifiedExpressions.NoseSneerRight);
+        #endregion
+
+        #region Mouth
+        SetParam(mouthUpperUpSym, UnifiedExpressions.MouthUpperUpLeft);
+        SetParam(mouthUpperUpSym, UnifiedExpressions.MouthUpperUpRight);
+
+        SetParam(mouthFrownSym, UnifiedExpressions.MouthFrownLeft);
+        SetParam(mouthFrownSym, UnifiedExpressions.MouthFrownRight);
+
+        SetParam(mouthShrugLower, UnifiedExpressions.MouthRaiserLower);
+        SetParam(mouthShrugUpper, UnifiedExpressions.MouthRaiserUpper);
+        
+        SetParam(mouthStretchSym, UnifiedExpressions.MouthStretchLeft);
+        SetParam(mouthStretchSym, UnifiedExpressions.MouthStretchRight);
+        SetParam(mouthSmileSym, UnifiedExpressions.MouthCornerPullLeft);
+        SetParam(mouthSlantOutput, UnifiedExpressions.MouthCornerSlantLeft);
+        SetParam(mouthSmileSym, UnifiedExpressions.MouthCornerPullRight);
+        SetParam(mouthSlantOutput, UnifiedExpressions.MouthCornerSlantRight);
+        SetParam(mouthLowerDownSym, UnifiedExpressions.MouthLowerDownLeft);
+        SetParam(mouthLowerDownSym, UnifiedExpressions.MouthLowerDownRight);
+        SetParam(mouthDimpleLeft, UnifiedExpressions.MouthDimpleLeft);
+        SetParam(mouthDimpleRight, UnifiedExpressions.MouthDimpleRight);
+        SetParam(mouthLeft, UnifiedExpressions.MouthUpperLeft);
+        SetParam(mouthLeft, UnifiedExpressions.MouthLowerLeft);
+        SetParam(mouthRight, UnifiedExpressions.MouthUpperRight);
+        SetParam(mouthRight, UnifiedExpressions.MouthLowerRight);
+        SetParam(mouthPressSym, UnifiedExpressions.MouthPressLeft);
+        SetParam(mouthPressSym, UnifiedExpressions.MouthPressRight);
+        SetParam(mouthTightener, UnifiedExpressions.MouthTightenerLeft);
+        SetParam(mouthTightener, UnifiedExpressions.MouthTightenerRight);
+        #endregion
+
+        #region Lip
+        SetParam(mouthFunnel, UnifiedExpressions.LipFunnelUpperLeft);
+        SetParam(mouthFunnel, UnifiedExpressions.LipFunnelUpperRight);
+        SetParam(mouthFunnel, UnifiedExpressions.LipFunnelLowerLeft);
+        SetParam(mouthFunnel, UnifiedExpressions.LipFunnelLowerRight);
+        SetParam(mouthPucker, UnifiedExpressions.LipPuckerUpperLeft);
+        SetParam(mouthPucker, UnifiedExpressions.LipPuckerUpperRight);
+        SetParam(mouthPucker, UnifiedExpressions.LipPuckerLowerLeft);
+        SetParam(mouthPucker, UnifiedExpressions.LipPuckerLowerRight);
+        SetParam(pShape, BlendShape.Index.MouthRollUpper, UnifiedExpressions.LipSuckUpperLeft);
+        SetParam(pShape, BlendShape.Index.MouthRollUpper, UnifiedExpressions.LipSuckUpperRight);
+        SetParam(pShape, BlendShape.Index.MouthRollLower, UnifiedExpressions.LipSuckLowerLeft);
+        SetParam(pShape, BlendShape.Index.MouthRollLower, UnifiedExpressions.LipSuckLowerRight);
+        #endregion
+
+        #region Tongue
+        SetParam(tongueOut, UnifiedExpressions.TongueOut);
+        SetParam(tongueLeft, UnifiedExpressions.TongueLeft);
+        SetParam(tongueRight, UnifiedExpressions.TongueRight);
+        #endregion
+    }
+
+    private static float SmoothValue(float newValue, ref float lastValue)
+    {
+        lastValue += (newValue - lastValue) * SmoothingFactor;
+        return lastValue;
+    }
+
+    protected override void SetParam(float[] pShape, BlendShape.Index index, UnifiedExpressions outputType)
+    {
+        UnifiedTracking.Data.Shapes[(int)outputType].Weight = pShape[(int)index];
+    }
+
+    protected override void SetParam(float param, UnifiedExpressions outputType)
+    {
+        UnifiedTracking.Data.Shapes[(int)outputType].Weight = param;
+    }
+}
