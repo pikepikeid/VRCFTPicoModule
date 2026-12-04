@@ -1,0 +1,17 @@
+{
+  "ModuleId": "f5454ac2-37e6-4798-a023-b13b17508f99",
+  "LastUpdated": "2026-12-04T22:03:22.0527129+09:00",
+  "Version": "1.0.0",
+  "IsLocal": true,
+  "Downloads": 0,
+  "Ratings": 0,
+  "Rating": 0.0,
+  "AuthorName": "RingLo, pikepikeid(modifier)",
+  "ModuleName": "VRCFTPicoModule (modified)",
+  "ModuleDescription": "(このモジュールはlonelyicer/VRCFTPicoModuleからフォークされました。 This module is a fork of lonelyicer/VRCFTPicoModule.) The module provides face tracking for the Pico 4 Pro / Enterprise over PICO Connect for use with VRCFT.",
+  "UsageInstructions": "「%AppData%/PICO Connect/settings.json」を開いて、「faceTrackingTransferProtocol」を2に変更する必要があります。 You need to change the value of ‘faceTrackingTransferProtocol’ in ‘%AppData%/PICO Connect/settings.json’ to 2.",
+  "DownloadUrl": "https://github.com/pikepikeid/VRCFTPicoModule/releases/download/v1.0.0/VRCFTPicoModule.modified.zip",
+  "ModulePageUrl": "https://github.com/pikepikeid/VRCFTPicoModule",
+  "DllFileName": "VRCFTPicoModule.modified.dll",
+  "FileHash": null
+}

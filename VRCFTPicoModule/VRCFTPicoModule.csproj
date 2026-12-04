@@ -4,7 +4,8 @@
     <LangVersion>preview</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyVersion>0.1.10.10</AssemblyVersion>
+    <AssemblyName>VRCFTPicoModule.modified</AssemblyName>
+    <AssemblyVersion>1.0.0</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <Version>$(AssemblyVersion)</Version>
   </PropertyGroup>
@@ -20,6 +21,7 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
     <None Remove="Assets\Locales\en-US.json" />
+    <None Remove="Assets\pico2.png" />
     <EmbeddedResource Include="Assets\Locales\en-US.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
@@ -35,8 +37,28 @@
     <EmbeddedResource Include="Assets\Locales\ja-JP.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
+    <EmbeddedResource Include="Assets\pico2.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
   </ItemGroup>
   <Target Name="PostBuild" AfterTargets="Build" Condition="'$(ContinuousIntegrationBuild)' != 'true'">
-    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(APPDATA)\VRCFaceTracking\CustomLibs\$(TargetFileName)" OverwriteReadOnlyFiles="True" SkipUnchangedFiles="True" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFiles="$(APPDATA)\VRCFaceTracking\CustomLibs\f5454ac2-37e6-4798-a023-b13b17508f99\$(TargetFileName)" OverwriteReadOnlyFiles="True" SkipUnchangedFiles="True" />
   </Target>
+    <Target Name="CreatePackageZip" AfterTargets="Build" Condition="'$(ContinuousIntegrationBuild)' != 'true'">
+
+        <PropertyGroup>
+            <PackageDir>$(IntermediateOutputPath)Package</PackageDir>
+            <PackageZip>$(ProjectDir)VRCFTPicoModule.modified.zip</PackageZip>
+        </PropertyGroup>
+
+        <RemoveDir Directories="$(PackageDir)" />
+        <MakeDir Directories="$(PackageDir)" />
+
+        <Copy SourceFiles="$(TargetPath);$(ProjectDir)config.ini;$(ProjectDir)module.json" DestinationFolder="$(PackageDir)" />
+
+        <ZipDirectory SourceDirectory="$(PackageDir)" DestinationFile="$(PackageZip)" Overwrite="true" />
+
+        <Copy SourceFiles="$(PackageZip)" DestinationFolder="$(APPDATA)\VRCFaceTracking\CustomLibs\f5454ac2-37e6-4798-a023-b13b17508f99" OverwriteReadOnlyFiles="True" SkipUnchangedFiles="True" />
+
+    </Target>
 </Project>
