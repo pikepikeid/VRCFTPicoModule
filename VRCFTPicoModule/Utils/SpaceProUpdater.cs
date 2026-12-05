@@ -131,6 +131,7 @@ public class SpaceProUpdater : Updater
         var tongueLeft = MathF.Max(mouthLeftRaw, jawLeftRaw);
         var tongueRight = MathF.Max(mouthRightRaw, jawRightRaw);
         #endregion
+
         #region Fix
         // 各種補正セクション
         // 全体的にノイズゲートを入れつつ、ある程度動いたら動作するように補正
@@ -146,6 +147,7 @@ public class SpaceProUpdater : Updater
 
         cheekSquintLeft = MathF.Max(0f, (cheekSquintLeft - 0.15f) / 0.85f);
         cheekSquintRight = MathF.Max(0f, (cheekSquintRight - 0.15f) / 0.85f);
+        cheekPuff = MathF.Max(0f, (cheekPuff - 0.05f) / 0.95f);
 
         noseSneerLeft = MathF.Max(0f, (noseSneerLeft - 0.15f) / 0.85f);
         noseSneerRight = MathF.Max(0f, (noseSneerRight - 0.15f) / 0.85f);
@@ -188,6 +190,13 @@ public class SpaceProUpdater : Updater
             mouthPressSym = 0f;
             noseSneerLeft = 0f;
             noseSneerRight = 0f;
+        }
+
+        // MouthLeft/Rightが十分入るときにFrownとStretchを減衰
+        if (mouthLR > 0.05f)
+        {
+            mouthFrownSym *= 1f - Math.Clamp((mouthLR - 0.025f) / 0.175f, 0f, 1f);
+            mouthStretchSym *= 1f - Math.Clamp((mouthLR - 0.025f) / 0.175f, 0f, 1f);
         }
 
         // Slantを計算（とりあえずそのまま）
@@ -245,28 +254,36 @@ public class SpaceProUpdater : Updater
 
         const float diffThreshold = 0.15f;
 
-        if (cheekPuff > 0.1f)
+        if (jawOpen < 0.2f)
         {
-            if (cheekMouthLeft > cheekMouthRight + diffThreshold)
+            if (cheekPuff > 0.1f)
             {
-                SetParam(cheekPuff, UnifiedExpressions.CheekPuffLeft);
-                SetParam(cheekPuff * 4f + cheekMouthLeft, UnifiedExpressions.CheekPuffRight);
-            }
-            else if (cheekMouthRight > cheekMouthLeft + diffThreshold)
-            {
-                SetParam(cheekPuff * 4f + cheekMouthRight, UnifiedExpressions.CheekPuffLeft);
-                SetParam(cheekPuff, UnifiedExpressions.CheekPuffRight);
+                if (cheekMouthLeft > cheekMouthRight + diffThreshold)
+                {
+                    SetParam(cheekPuff, UnifiedExpressions.CheekPuffLeft);
+                    SetParam(cheekPuff * 2f + cheekMouthLeft, UnifiedExpressions.CheekPuffRight);
+                }
+                else if (cheekMouthRight > cheekMouthLeft + diffThreshold)
+                {
+                    SetParam(cheekPuff, UnifiedExpressions.CheekPuffRight);
+                    SetParam(cheekPuff * 2f + cheekMouthRight, UnifiedExpressions.CheekPuffLeft);
+                }
+                else
+                {
+                    SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffLeft);
+                    SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffRight);
+                }
             }
             else
             {
-                SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffLeft);
-                SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffRight);
+                SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffLeft);
+                SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffRight);
             }
         }
         else
         {
-            SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffLeft);
-            SetParam(pShape[(int)BlendShape.Index.CheekPuff] * 4f, UnifiedExpressions.CheekPuffRight);
+            SetParam(0f, UnifiedExpressions.CheekPuffLeft);
+            SetParam(0f, UnifiedExpressions.CheekPuffRight);
         }
         #endregion
 
