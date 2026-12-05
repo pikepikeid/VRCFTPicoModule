@@ -1,4 +1,6 @@
 # VRCFTPicoModule (modified)
+<img width="865" height="313" alt="VRCFTPicoModule modified-image" src="https://github.com/user-attachments/assets/75003c3a-9f6f-477e-bb95-3d202c2d322a" />
+
 PICO 4 Pro/Enterprise向けの非公式なVRCFaceTrackingモジュール（PICO Space Proは仮対応・動作未確認）
 
 > [!CAUTION]
