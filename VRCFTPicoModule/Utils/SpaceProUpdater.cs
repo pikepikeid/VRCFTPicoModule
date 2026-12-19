@@ -137,6 +137,7 @@ public class SpaceProUpdater : Updater
         // 全体的にノイズゲートを入れつつ、ある程度動いたら動作するように補正
         // 左右差はできるだけ無くして、シンメトリー化する
         // ハンドトラッキングのついでに動かしているようなカメラの配置で相当鈍いと思われるので、特にPICO 4 Proでも弱かった値は1.5～2倍ぐらいに増幅してみる
+        // PICO 4 Pro用の補正から流用できそうな物は暫定的にコードに追加、実機を入手次第調整（入手できるかは未定）
 
         // 実機の挙動が不明な為、無難に小さな値では動作しないようにしつつ補正
         jawOpen = MathF.Max(0f, (jawOpen - 0.1f) / 0.9f);
@@ -177,6 +178,12 @@ public class SpaceProUpdater : Updater
 
         mouthFunnel = MathF.Max(0f, (mouthFunnel - 0.15f) / 0.85f);
         mouthPucker = MathF.Max(0f, (mouthPucker - 0.15f) / 0.85f);
+
+        // 口を開いているときはSmile補正を弱める
+        if (jawOpen > 0.1f)
+        {
+            mouthSmileSym *= 0.85f;
+        }
 
         // Pucker、Funnel中はShrugやSmile、Press、NoseSneerを無効化
         var rollAmount = MathF.Max(mouthRollUpper,mouthRollLower);
