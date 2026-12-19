@@ -54,25 +54,25 @@ public class ExtendedUpdater : Updater
         var rightBase = 1f / (1f + MathF.Exp(-12f * (browR - 0.25f)));
         leftBase *= leftFactor;
         rightBase *= rightFactor;
-        SetParam(leftBase / 0.8f, UnifiedExpressions.BrowLowererLeft);
-        SetParam(leftBase / 0.8f, UnifiedExpressions.BrowPinchLeft);
-        SetParam(rightBase / 0.8f, UnifiedExpressions.BrowLowererRight);
-        SetParam(rightBase / 0.8f, UnifiedExpressions.BrowPinchRight);
+        SetParam(leftBase * 1.0f, UnifiedExpressions.BrowLowererLeft);
+        SetParam(leftBase * 1.0f, UnifiedExpressions.BrowPinchLeft);
+        SetParam(rightBase * 1.0f, UnifiedExpressions.BrowLowererRight);
+        SetParam(rightBase * 1.0f, UnifiedExpressions.BrowPinchRight);
 
         var browInner = pShape[(int)BlendShape.Index.BrowInnerUp];
         var browOuterLeft = MathF.Max(0f, pShape[(int)BlendShape.Index.BrowOuterUp_L] - browInner);
         var browOuterRight = MathF.Max(0f, pShape[(int)BlendShape.Index.BrowOuterUp_R] - browInner);
-        SetParam(browInner / 0.5f, UnifiedExpressions.BrowInnerUpLeft);
-        SetParam(browInner / 0.5f, UnifiedExpressions.BrowInnerUpRight);
-        SetParam(browOuterLeft / 0.5f, UnifiedExpressions.BrowOuterUpLeft);
-        SetParam(browOuterRight / 0.5f, UnifiedExpressions.BrowOuterUpRight);
+        SetParam(browInner * 1.0f, UnifiedExpressions.BrowInnerUpLeft);
+        SetParam(browInner * 1.0f, UnifiedExpressions.BrowInnerUpRight);
+        SetParam(browOuterLeft * 2.0f, UnifiedExpressions.BrowOuterUpLeft);
+        SetParam(browOuterRight * 2.0f, UnifiedExpressions.BrowOuterUpRight);
         #endregion
 
         #region Eye
         var leftSquint = pShape[(int)BlendShape.Index.EyeSquint_L];
         var rightSquint = pShape[(int)BlendShape.Index.EyeSquint_R];
-        var blinkSquintLeft = MathF.Min(1f, leftBlink / 0.5f);
-        var blinkSquintRight = MathF.Min(1f, rightBlink / 0.5f);
+        var blinkSquintLeft = MathF.Min(1f, leftBlink * 2.0f);
+        var blinkSquintRight = MathF.Min(1f, rightBlink * 2.0f);
 
         leftSquint = MathF.Max(0f, leftSquint - 0.015f);
         rightSquint = MathF.Max(0f, rightSquint - 0.015f);
@@ -84,8 +84,8 @@ public class ExtendedUpdater : Updater
 
         SetParam(leftSquint, UnifiedExpressions.EyeSquintLeft);
         SetParam(rightSquint, UnifiedExpressions.EyeSquintRight);
-        SetParam(pShape[(int)BlendShape.Index.EyeWide_L] / 1.0f, UnifiedExpressions.EyeWideLeft);
-        SetParam(pShape[(int)BlendShape.Index.EyeWide_R] / 1.0f, UnifiedExpressions.EyeWideRight);
+        SetParam(pShape[(int)BlendShape.Index.EyeWide_L] * 1.0f, UnifiedExpressions.EyeWideLeft);
+        SetParam(pShape[(int)BlendShape.Index.EyeWide_R] * 1.0f, UnifiedExpressions.EyeWideRight); // 1.0fをかけるのは無意味だけど後で弄りたくなったとき用に残してある
         #endregion
     }
 
@@ -154,36 +154,44 @@ public class ExtendedUpdater : Updater
         noseSneerLeft = MathF.Max(0f, (noseSneerLeft - 0.6f) / 0.4f);
         noseSneerRight = MathF.Max(0f, (noseSneerRight - 0.6f) / 0.4f);
         // LowerDown補正
-        mouthLowerDownLeft = MathF.Pow(Math.Clamp(mouthLowerDownLeft / 0.8f, 0f, 1f), 0.7f);
-        mouthLowerDownRight = MathF.Pow(Math.Clamp(mouthLowerDownRight / 0.8f, 0f, 1f), 0.7f);
+        mouthLowerDownLeft = MathF.Pow(Math.Clamp((mouthLowerDownLeft - 0.05f) * 1.25f, 0f, 1f), 0.7f);
+        mouthLowerDownRight = MathF.Pow(Math.Clamp((mouthLowerDownRight - 0.05f) * 1.25f, 0f, 1f), 0.7f);
         // Stretch補正
-        mouthStretchLeft = MathF.Pow(Math.Clamp(mouthStretchLeft / 0.6f, 0f, 1f), 1.25f);
-        mouthStretchRight = MathF.Pow(Math.Clamp(mouthStretchRight / 0.6f, 0f, 1f), 1.25f);
+        mouthStretchLeft = MathF.Pow(Math.Clamp(mouthStretchLeft * 1.8f, 0f, 1f), 1.5f);
+        mouthStretchRight = MathF.Pow(Math.Clamp(mouthStretchRight * 1.8f, 0f, 1f), 1.5f);
         // Smileを補正
-        mouthSmileLeft /= 0.65f;
-        mouthSmileRight /= 0.65f;
+        mouthSmileLeft *= 1.6f;
+        mouthSmileRight *= 1.6f;
         // 妙に偏るので強い方を優先してシンメトリー化
         var mouthSmileSym = MathF.Max(mouthSmileLeft, mouthSmileRight);
         var mouthStretchSym = MathF.Max(mouthStretchLeft, mouthStretchRight);
+        // 口を開いているときはSmile補正を弱める
+        if (jawOpen > 0.05f)
+        {
+            mouthSmileSym *= 0.85f;
+        }
         // MouthUpperUpシンメトリー化
         var mouthUpperUpSym = MathF.Max(mouthUpperUpLeft, mouthUpperUpRight);
         // MouthPressシンメトリー化
         var mouthPressSym = MathF.Max(mouthPressLeft, mouthPressRight);
         var mouthPressSymRaw = mouthPressSym;
         // MouthLeft/Rightを0.25までは動作しないように
-        mouthLeft = mouthLeft / 0.65f;
-        mouthRight = mouthRight / 0.65f;
+        mouthLeft = mouthLeft * 1.54f;
+        mouthRight = mouthRight * 1.54f;
         mouthLeft = MathF.Max(0f, (mouthLeft - 0.25f) / 0.75f);
         mouthRight = MathF.Max(0f, (mouthRight - 0.25f) / 0.75f);
         // Frownシンメトリー化
         var mouthFrownSym = MathF.Max(mouthFrownLeft, mouthFrownRight);
-        // Frownを0.333fまでは動作しないようにして正規化、中央辺りから動作し出すように補正
-        mouthFrownSym = MathF.Pow(Math.Clamp((Math.Clamp((mouthFrownSym - 0.12f) / 0.08f, 0f, 1f)) / 0.6f, 0f, 1f), 1.35f) / 0.65f;
+        // Frownが強くなるほどfrownScaleを小さくする（下限0.2）
+        var frownScale = MathF.Max(0.2f, 1f - mouthFrownSym);
+        // Frownを0.1までは動作しないようにして正規化、中央辺りから動作し出すように補正
+        mouthFrownSym = MathF.Pow(Math.Clamp((mouthFrownSym - 0.1f) * 19f, 0f, 1f), 1.3f) * 1.2f;
         // jawOpenは0.05までは動作しないようにしつつ、補正
-        jawOpen = MathF.Max(0f, (jawOpen - 0.05f) / 0.95f) / 0.75f;
-        // Shrugを0.5まで無効化
-        mouthShrugLower = MathF.Pow(Math.Clamp((mouthShrugLower - 0.5f) / 0.2f, 0f, 1f), 2.0f);
-        mouthShrugUpper = MathF.Pow(Math.Clamp((mouthShrugUpper - 0.5f) / 0.2f, 0f, 1f), 2.0f);
+        jawOpen = MathF.Max(0f, (jawOpen - 0.05f) * 1.4f);
+        // ShrugLowerを0.4まで無効化
+        mouthShrugLower = MathF.Pow(Math.Clamp((mouthShrugLower - 0.4f) * 3f, 0f, 1f), 2.0f);
+        // ShrugUpperを0.4まで無効化
+        mouthShrugUpper = MathF.Pow(Math.Clamp((mouthShrugUpper - 0.4f) * 3f, 0f, 1f), 2.0f);
         // Pucker、Funnel中はShrugやSmile、Press、NoseSneerを無効化
         var rollAmount = MathF.Max(mouthRollUpper,mouthRollLower);
         if (rollAmount > 0.3f ||
@@ -209,12 +217,12 @@ public class ExtendedUpdater : Updater
             mouthUpperUpSym *= upperUpScale;    // UpperUpも減衰
         }
         // UpperUpがある程度強い場合はStretchを減衰
-        if (mouthUpperUpSym > 0.3f)
+        if (mouthUpperUpSym > 0.45f)
         {
             var stretchScale = MathF.Max(0.2f, 1f - mouthUpperUpSym);
             mouthStretchSym *= stretchScale;
         }
-        // Shrugが入るときもSmileを無効
+        // Shrugが入るときはSmileを無効
         if (mouthShrugLower > 0.3f)
         {
             mouthSmileSym = 0f;
@@ -225,33 +233,44 @@ public class ExtendedUpdater : Updater
             mouthUpperUpSym = 0f;
         }
 
-        // 口を開くだけでFrownが入るため、Stretchが入っていない場合は減衰
-        if (jawOpen > 0.05f && mouthStretchSym < 0.5f)
+        // 口を開くだけでFrownが入るため、Stretchが入っていなければ減衰
+        if (jawOpen > 0.05f && mouthStretchSym < 0.1f)
+        {
+            mouthFrownSym *= 0.05f;
+        }
+        // Pressが入らないときはFrownを減衰
+        if (jawOpen < 0.05f && mouthPressSym < 0.1f)
         {
             mouthFrownSym *= 0.05f;
         }
         // Smile時にFrownを減衰
         if (mouthSmileSym > 0.5f)
         {
-            var frownScale = MathF.Max(0.2f, 1f - mouthFrownSym);
             mouthFrownSym *= frownScale;
         }
-        
+        // Shrugが入るときにFrownを減衰
+        if (mouthShrugLower > 0.1f)
+        {
+            mouthFrownSym *= frownScale;
+        }
+        // Stretchが0.1fを超えたらSmileとFrownを減衰した後、StretchをFrownへ加算
+        if (mouthStretchSym > 0.1f)
+        {
+            mouthSmileSym *= 0.5f;
+            mouthFrownSym *= frownScale;
+            mouthFrownSym += mouthStretchSym * 0.8f;
+        }
         // MouthLeft/Rightが十分入るときにFrownを減衰
         if (mouthLR > 0.025f)
         {
             mouthFrownSym *= 1f - Math.Clamp((mouthLR - 0.025f) / 0.175f, 0f, 1f);
         }
-        // Stretchが0.5fを超えたらFrownに加算してSmileを減衰
-        else if (mouthStretchSym > 0.5f)
-        {
-            mouthSmileSym *= 0.5f;
-            mouthFrownSym += mouthStretchSym;
-        }
+        // ノイズ除去
+        mouthFunnelRaw = MathF.Max(0f, mouthFunnelRaw - 0.05f);
         // Funnelが検出されにくいため、Puckerが強くPressが弱いときにFunnelへ加算
         var funnelBlend = Math.Clamp((0.09f - mouthPressSymRaw) / 0.09f, 0f, 1f);
         mouthFunnel = Math.Clamp(mouthFunnelRaw + mouthPuckerRaw * funnelBlend, 0f, 1f);
-        mouthFunnel = Math.Clamp(mouthFunnel / 0.8f, 0f, 1f);
+        mouthFunnel = Math.Clamp(mouthFunnel * 1.5f, 0f, 1f);
         mouthPucker *= 1f - funnelBlend;
 
         // Shrug検出時はPuckerを無効化
@@ -260,13 +279,13 @@ public class ExtendedUpdater : Updater
             mouthPucker = 0f;
         }
         // Pucker補正
-        mouthPucker /= 0.8f;
+        mouthPucker = MathF.Pow(Math.Clamp((mouthPucker - 0.05f) * 1.25f, 0f, 1f), 1.45f) * 1.08f;
         // LipSuckが入るときにSmileを無効化
         if (mouthRollLower >= 0.2f)
         {
             mouthSmileSym = 0f;
         }
-        // SmileとLipSuckでSlantを計算（なんだっけこの処理？）
+        // SmileとLipSuckでSlantを計算
         var mouthSlantOutput = MathF.Max(0f, mouthSmileSym - mouthRollLower);
 
         // LipPuckerをMouthTightenerに変換
@@ -301,10 +320,10 @@ public class ExtendedUpdater : Updater
 
         #region Jaw
         SetParam(jawOpen, UnifiedExpressions.JawOpen);
-        SetParam(jawLeft / 0.5f, UnifiedExpressions.JawLeft); // 口を開けたまま左に大きく動かせるように補正
-        SetParam(jawRight / 0.5f, UnifiedExpressions.JawRight); // 口を開けたまま右に大きく動かせるように補正
+        SetParam(jawLeft * 2.0f, UnifiedExpressions.JawLeft); // 口を開けたまま左に大きく動かせるように補正
+        SetParam(jawRight * 2.0f, UnifiedExpressions.JawRight); // 口を開けたまま右に大きく動かせるように補正
         SetParam(jawForward, UnifiedExpressions.JawForward);
-        SetParam(mouthClose / 0.65f, UnifiedExpressions.MouthClosed);
+        SetParam(mouthClose * 1.6f, UnifiedExpressions.MouthClosed);
         #endregion
 
         #region Cheek
@@ -393,8 +412,8 @@ public class ExtendedUpdater : Updater
 
         #region Tongue
         SetParam(tongueOut, UnifiedExpressions.TongueOut);
-        SetParam(tongueLeft / 0.5f, UnifiedExpressions.TongueLeft);
-        SetParam(tongueRight / 0.5f, UnifiedExpressions.TongueRight);
+        SetParam(tongueLeft * 2.0f, UnifiedExpressions.TongueLeft);
+        SetParam(tongueRight * 2.0f, UnifiedExpressions.TongueRight);
         #endregion
     }
 
