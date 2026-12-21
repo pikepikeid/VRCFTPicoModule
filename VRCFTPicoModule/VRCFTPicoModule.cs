@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using VRCFaceTracking;
 using VRCFTPicoModule.Utils;
@@ -25,6 +26,7 @@ public class ModuleConfig
     public float EyeGainX { get; set; } = 1.0f;
     public float EyeGainY { get; set; } = 1.0f;
     public TrackingMode Mode { get; set; } = TrackingMode.Extended;
+    public bool AutoDetect { get; set; } = true;
 }
 
 public class VRCFTPicoModule : ExtTrackingModule
@@ -41,6 +43,7 @@ public class VRCFTPicoModule : ExtTrackingModule
     private Updater? _updater;
     private (bool, bool) _trackingAvailable;
     private ModuleConfig _config = new();
+    private TrackingMode _activeMode;
 
     private static readonly string ConfigFilePath =
         Path.Combine(
@@ -69,9 +72,47 @@ public class VRCFTPicoModule : ExtTrackingModule
         return initializationResult;
     }
 
+    private void SelectUpdaterMode()
+    {
+        if (_config.AutoDetect)
+        {
+            _activeMode = IsPicoConnectTmpRunning()
+                ? TrackingMode.SpacePro
+                : TrackingMode.Extended;
+
+            Logger.LogInformation(
+                $"[DEBUG] Auto-detect selected updater: {_activeMode}");
+        }
+        else
+        {
+            _activeMode = _config.Mode;
+
+            Logger.LogInformation(
+                $"[DEBUG] Config selected updater: {_activeMode}");
+        }
+    }
+    private Updater CreateUpdater(UdpClient client, bool isLegacy)
+    {
+        return _activeMode switch
+        {
+            TrackingMode.Test =>
+                new TestModeUpdater(client, Logger, isLegacy, _config),
+
+            TrackingMode.Extended =>
+                new ExtendedUpdater(client, Logger, isLegacy, _config),
+
+            TrackingMode.SpacePro =>
+                new SpaceProUpdater(client, Logger, isLegacy, _config),
+
+            _ =>
+                new Updater(client, Logger, isLegacy, _config)
+        };
+    }
 
     private async Task<(bool eyeSuccess, bool expressionSuccess)> InitializeAsync()
     {
+        SelectUpdaterMode();
+
         Logger.LogInformation($"[DEBUG] Starting InitializeAsync. Ports = {string.Join(", ", Ports)}");
 
         var portIndex = await ListenOnPorts();
@@ -90,22 +131,9 @@ public class VRCFTPicoModule : ExtTrackingModule
                 return (false, false);
             }
 
-            Logger.LogInformation($"[DEBUG] Using updater type: {_config.Mode}");
+            Logger.LogInformation($"[DEBUG] Using updater type: {_activeMode}");
 
-            _updater = _config.Mode switch
-            {
-                TrackingMode.Test =>
-                    new TestModeUpdater(_multicastClient!, Logger, false, _config),
-
-                TrackingMode.Extended =>
-                    new ExtendedUpdater(_multicastClient!, Logger, false, _config),
-                    
-                TrackingMode.SpacePro =>
-                    new SpaceProUpdater(_multicastClient!, Logger, false, _config),
-
-                _ =>
-                    new Updater(_multicastClient!, Logger, false, _config)
-            };
+            _updater = CreateUpdater(_multicastClient!, false);
 
             Logger.LogInformation("[DEBUG] Multicast updater initialized successfully.");
             return _trackingAvailable;
@@ -123,38 +151,26 @@ public class VRCFTPicoModule : ExtTrackingModule
         if (_config.DisableExpressionTracking)
             Logger.LogInformation(T("expression-tracking-disabled"));
 
-        _updater = _config.Mode switch
-        {
-            TrackingMode.Test =>
-                new TestModeUpdater(
-                    _udpClient,
-                    Logger,
-                    _port == Ports[1],
-                    _config),
+        _updater = CreateUpdater(_udpClient, _port == Ports[1]);
 
-            TrackingMode.Extended =>
-                new ExtendedUpdater(
-                    _udpClient,
-                    Logger,
-                    _port == Ports[1],
-                    _config),
-
-            TrackingMode.SpacePro =>
-                new SpaceProUpdater(
-                    _udpClient,
-                    Logger,
-                    _port == Ports[1],
-                    _config),
-
-            _ =>
-                new Updater(
-                    _udpClient,
-                    Logger,
-                    _port == Ports[1],
-                    _config)
-        };
         Logger.LogInformation("[DEBUG] Normal updater initialized successfully.");
         return _trackingAvailable;
+    }
+    private static bool IsPicoConnectTmpRunning()
+    {
+        var processes = Process.GetProcessesByName("PICO Connect TMP");
+
+        try
+        {
+            return processes.Length > 0;
+        }
+        finally
+        {
+            foreach (var process in processes)
+            {
+                process.Dispose();
+            }
+        }
     }
     private bool InitializeMulticast()
     {
@@ -270,6 +286,23 @@ public class VRCFTPicoModule : ExtTrackingModule
                             value == "disable";
                         break;
 
+                    case "auto-detect":
+                        if (value == "enable")
+                        {
+                            config.AutoDetect = true;
+                        }
+                        else if (value == "disable")
+                        {
+                            config.AutoDetect = false;
+                        }
+                        else
+                        {
+                            config.AutoDetect = true;
+                            Logger.LogWarning(
+                                $"Invalid auto-detect value: {value}. Defaulting to enable.");
+                        }
+                        break;
+
                     case "mode":
                         {
                             if (int.TryParse(value, out var modeValue) &&
@@ -349,7 +382,7 @@ public class VRCFTPicoModule : ExtTrackingModule
             { eyeSuccess: false, expressionSuccess: true } => T("expression-tracking"),
             _ => ""
         };
-        var modeTag = _config.Mode switch
+        var modeTag = _activeMode switch
         {
             TrackingMode.Test => $" [{T("test-mode")}]",
             TrackingMode.Extended => $" [{T("extended-mode")}]",
@@ -357,7 +390,7 @@ public class VRCFTPicoModule : ExtTrackingModule
             _ => ""
         };
         ModuleInformation.Name = "VRCFTPicoModule (modified) / " + moduleTrackingStatus + moduleProtocol + modeTag;
-        var imageResource = _config.Mode switch
+        var imageResource = _activeMode switch
         {
             TrackingMode.Test or TrackingMode.SpacePro =>
                 "VRCFTPicoModule.Assets.pico2.png",
