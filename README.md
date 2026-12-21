@@ -25,7 +25,7 @@ PICO 4 Pro/Enterprise向けの非公式なVRCFaceTrackingモジュール（PICO 
 > ここが適切に変更されていないと動作しません。念の為、再確認を推奨します。
 
 > [!NOTE]
-> PICO Connect 20.x.xの場合は、「VRCFT互換モード」にすると同様の設定になるようです。
+> PICO Connect 20.x.xの場合は、「VRCFT互換モード」にすると`faceTrackingTransferProtocol: 2,`と同様の設定になるようです。
 
 設定ファイルは`%USERPROFILE%\AppData\Roaming\PICO Connect\settings.json` `%USERPROFILE%\AppData\Roaming\PICO Connect TMP\settings.json`または`%AppData%\PICO Connect\settings.json` `%AppData%\PICO Connect TMP\settings.json`にあります。  
 
@@ -77,6 +77,9 @@ eye_gain:1.0,1.0
 # === 2:Extended-Mode (EXPERIMENTAL) ===
 # === 3:SpacePro-Mode (MAYBE BROKEN) ===
 mode:2
+
+# ===== Auto Detect =====
+auto-detect : enable
 ```
 1. モジュールのインストール先を開いてください`%AppData%\VRCFaceTracking\CustomLibs\f5454ac2-37e6-4798-a023-b13b17508f99`  
 2. `config.ini`を開いて編集・保存します  
@@ -102,7 +105,12 @@ https://github.com/user-attachments/assets/c2471a69-c00b-4eae-aeea-7837e4e342de
 `mode:0`はPICO本体からのデータをそのまま使うので、あくまでも動作テスト用です。[Pico4SAFTextTrackingModule](https://github.com/regzo2/PicoStreamingAssistantFTUDP/tree/vrcfacetracking-module)や[VRCFT-ALVR](https://github.com/alvr-org/VRCFT-ALVR)などに近い動作です。  
 `mode:1`これはVRCFTPicoModule本来の動作に近いものです。オリジナル版から多少の変更が入っています。  
 `mode:2`がデフォルト値です。PICO 4 Pro向けの拡張モードとなります。眉や口、舌の補正や追加機能を搭載し、できる限り多くの表情を出せるようにしてあります。  
-`mode:3`はPICO Space Pro用ですが、動作未確認です。とりあえず汎用的なノイズゲートと倍率補正を中心に入れてあります。
+`mode:3`はPICO Space Pro用ですが、動作未確認です。かなりノイズが酷い状況を想定して、とりあえず汎用的なノイズゲートと倍率補正を中心に補正を入れてあります。PICO 4 Pro拡張モードと同様に、頬や舌の左右を出せるような試みが入っています。今のところ眉の補正はありません。
+
+### Auto Detect
+`PICO Connect TMP.exe`が起動しているかどうかだけを判断してモード変更を行う簡易的な実装です。  
+日頃からPICO 4 ProとPICO Space Proを交互に使用するような場合に有用かもしれません。実際に接続されたかどうかまでは確認しません。  
+デフォルトで有効`enable`となっています。モード変更を手動で行いたい場合は`disable`に変更してください。  
 
 ## PICO 4 Proでの動作例
 
