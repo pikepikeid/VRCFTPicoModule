@@ -18,14 +18,16 @@ public class SpaceProUpdater : Updater
     {
     }
     private bool _tongueDetected;
+    private bool _cheekPuffDetected;
 
     protected override void UpdateEye(float[] pShape)
     {
         var eye = UnifiedTracking.Data.Eye;
-        var leftBlink = pShape[(int)BlendShape.Index.EyeBlink_L];
-        var rightBlink = pShape[(int)BlendShape.Index.EyeBlink_R];
-        var leftOpenness = 1f - pShape[(int)BlendShape.Index.EyeBlink_L];
-        var rightOpenness = 1f - pShape[(int)BlendShape.Index.EyeBlink_R];
+        // 目の開閉値を0.2～1.0の範囲に正規化して、0.2以下は閉じていると判定する（EyeWideに影響しそうなので要調整かも）
+        var leftBlink = Math.Clamp((pShape[(int)BlendShape.Index.EyeBlink_L] - 0.2f) / 0.8f, 0f, 1f);
+        var rightBlink = Math.Clamp((pShape[(int)BlendShape.Index.EyeBlink_R] - 0.2f) / 0.8f, 0f, 1f);
+        var leftOpenness = 1f - leftBlink;
+        var rightOpenness = 1f - rightBlink;
 
         // アイトラの精度が上がったことでQuest Proのようにウィンクしにくくなっているかもしれないと予想し、PICO 4 Proのように目を閉じやすいようにしてみる試み
         #region LeftEye
@@ -128,8 +130,8 @@ public class SpaceProUpdater : Updater
         var mouthRollUpper = pShape[(int)BlendShape.Index.MouthRollUpper];
 
         var tongueOut = pShape[(int)BlendShape.Index.TongueOut];
-        var tongueLeft = MathF.Max(mouthLeftRaw, jawLeftRaw);
-        var tongueRight = MathF.Max(mouthRightRaw, jawRightRaw);
+        var tongueLeft = MathF.Max(mouthLeftRaw, jawLeftRaw) * 1.25f;
+        var tongueRight = MathF.Max(mouthRightRaw, jawRightRaw) * 1.25f;
         #endregion
 
         #region Fix
@@ -144,18 +146,17 @@ public class SpaceProUpdater : Updater
         jawLeft = MathF.Max(0f, (jawLeft - 0.15f) / 0.85f) * 1.5f;
         jawRight = MathF.Max(0f, (jawRight - 0.15f) / 0.85f) * 1.5f;
         jawForward = MathF.Max(0f, (jawForward - 0.15f) / 0.85f);
-        mouthClose = MathF.Max(0f, (mouthClose - 0.1f) / 0.9f);
-
+        mouthClose = MathF.Max(0f, (mouthClose - 0.1f) / 0.9f) * 8.0f;
         cheekSquintLeft = MathF.Max(0f, (cheekSquintLeft - 0.15f) / 0.85f);
         cheekSquintRight = MathF.Max(0f, (cheekSquintRight - 0.15f) / 0.85f);
-        cheekPuff = MathF.Max(0f, (cheekPuff - 0.05f) / 0.95f);
+        cheekPuff = MathF.Max(0f, (cheekPuff - 0.15f) / 0.85f);
 
         noseSneerLeft = MathF.Max(0f, (noseSneerLeft - 0.15f) / 0.85f);
         noseSneerRight = MathF.Max(0f, (noseSneerRight - 0.15f) / 0.85f);
 
-        mouthUpperUpLeft = MathF.Max(0f, (mouthUpperUpLeft - 0.05f) / 0.95f);
-        mouthUpperUpRight = MathF.Max(0f, (mouthUpperUpRight - 0.05f) / 0.95f);
-        var mouthUpperUpSym = MathF.Max(mouthUpperUpLeft, mouthUpperUpRight) * 2f;
+        mouthUpperUpLeft = MathF.Max(0f, (mouthUpperUpLeft - 0.1f) / 0.9f);
+        mouthUpperUpRight = MathF.Max(0f, (mouthUpperUpRight - 0.1f) / 0.9f);
+        var mouthUpperUpSym = MathF.Max(mouthUpperUpLeft, mouthUpperUpRight);
 
         mouthLowerDownLeft = MathF.Max(0f, (mouthLowerDownLeft - 0.05f) / 0.95f);
         mouthLowerDownRight = MathF.Max(0f, (mouthLowerDownRight - 0.05f) / 0.95f);
@@ -165,31 +166,55 @@ public class SpaceProUpdater : Updater
         mouthFrownRight = MathF.Max(0f, (mouthFrownRight - 0.05f) / 0.95f);
         var mouthFrownSym = MathF.Max(mouthFrownLeft, mouthFrownRight) * 1.5f;
 
-        mouthDimpleLeft = MathF.Max(0f, (mouthDimpleLeft - 0.05f) / 0.95f);
-        mouthDimpleRight = MathF.Max(0f, (mouthDimpleRight - 0.05f) / 0.95f);
+        mouthDimpleLeft = MathF.Max(0f, (mouthDimpleLeft - 0.05f) / 0.95f) * 1.5f;
+        mouthDimpleRight = MathF.Max(0f, (mouthDimpleRight - 0.05f) / 0.95f) * 1.5f;
 
-        mouthSmileLeft = MathF.Max(0f, (mouthSmileLeft - 0.05f) / 0.95f);
-        mouthSmileRight = MathF.Max(0f, (mouthSmileRight - 0.05f) / 0.95f);
-        var mouthSmileSym = MathF.Max(mouthSmileLeft, mouthSmileRight) * 1.5f;
-        var mouthStretchSym = MathF.Max(mouthStretchLeft, mouthStretchRight) * 1.5f;
+        mouthSmileLeft = MathF.Max(0f, (mouthSmileLeft - 0.15f) / 0.85f);
+        mouthSmileRight = MathF.Max(0f, (mouthSmileRight - 0.15f) / 0.85f);
+        var mouthSmileSym = MathF.Pow((MathF.Max(mouthSmileLeft, mouthSmileRight) * 1.85f), 1.25f);
+        var mouthStretchSym = MathF.Max(mouthStretchLeft, mouthStretchRight) * 1.25f;
         
         var mouthPressSym = MathF.Max(mouthPressLeft, mouthPressRight);
         var mouthPressSymRaw = mouthPressSym;
 
+        mouthShrugLower = MathF.Max(0f, (mouthShrugLower - 0.15f) / 0.85f);
+        mouthShrugUpper = MathF.Max(0f, (mouthShrugUpper - 0.15f) / 0.85f);
+
         mouthFunnel = MathF.Max(0f, (mouthFunnel - 0.15f) / 0.85f);
         mouthPucker = MathF.Max(0f, (mouthPucker - 0.15f) / 0.85f);
+
+        mouthRollLower = MathF.Max(0f, (mouthRollLower - 0.15f) / 0.85f);
+        mouthRollUpper = MathF.Max(0f, (mouthRollUpper - 0.15f) / 0.85f);
 
         // 口を開いているときはSmile補正を弱める
         if (jawOpen > 0.1f)
         {
             mouthSmileSym *= 0.85f;
         }
-
+        // 明確なPucker時はmouthCloseを無効化
+        if (mouthPucker > 0.5f)
+        {
+            mouthClose = 0f;
+        }
+        // 明確なmouthClose時はPuckerを無効化し、JawOpenを増幅
+        if (mouthClose > 0.4f)
+        {
+            mouthPucker = 0f;
+            jawOpen *= 2.0f;
+            mouthClose = Math.Clamp(mouthClose, 0f, jawOpen);
+        }
+        // 明確なmouthShrugLower時はFunnelとPuckerを無効化し、Frownを減衰
+        if (mouthShrugLower > 0.3f)
+        {
+            mouthFunnel = 0f;
+            mouthPucker = 0f;
+            mouthFrownSym *= 0.05f;
+        }
         // Pucker、Funnel中はShrugやSmile、Press、NoseSneerを無効化
         var rollAmount = MathF.Max(mouthRollUpper,mouthRollLower);
         if (rollAmount > 0.3f ||
             mouthPucker > 0.4f ||
-            mouthFunnel > 0.1f)
+            mouthFunnel > 0.2f)
         {
             mouthShrugLower = 0f;
             mouthShrugUpper = 0f;
@@ -197,6 +222,22 @@ public class SpaceProUpdater : Updater
             mouthPressSym = 0f;
             noseSneerLeft = 0f;
             noseSneerRight = 0f;
+        }
+        // 口を閉じたSmile中はFunnelとPuckerを無効化
+        if (jawOpen < 0.1f &&mouthSmileSym > 0.1f)
+        {
+            mouthFunnel = 0f;
+            mouthPucker = 0f;
+        }
+        // 明確なSmile時はFrownを無効化
+        if (mouthSmileSym > 0.5f)
+        {
+            mouthFrownSym = 0f;
+        }
+        // 明確なStretch時はFrownを減衰
+        if (mouthStretchSym > 0.6f)
+        {
+            mouthFrownSym *= 0.1f;
         }
 
         // MouthLeft/Rightが十分入るときにFrownとStretchを減衰
@@ -216,8 +257,8 @@ public class SpaceProUpdater : Updater
         // どれぐらい拾えるか分からないので、とりあえず4倍してみる
         tongueLeft = tongueLeft * 4f;
         tongueRight = tongueRight * 4f;
-        // カメラが上からなので、舌を出しても隠れず映っているであろうmouthUpperUpを判定条件に追加
-        if (tongueOut > 0.75f && mouthUpperUpSym > 0.2f)
+        // カメラが上からなので、舌を出しても隠れず映っているであろうmouthLowerDownを判定条件に追加
+        if (tongueOut > 0.9f && mouthLowerDownSym > 0.5f)
         {
             _tongueDetected = true;
         }
@@ -256,35 +297,42 @@ public class SpaceProUpdater : Updater
         SetParam(cheekSquintLeft, UnifiedExpressions.CheekSquintLeft);
         SetParam(cheekSquintRight, UnifiedExpressions.CheekSquintRight);
 
-        var cheekMouthLeft = SmoothValue(pShape[(int)BlendShape.Index.MouthLeft] * 2f, ref _lastMouthLeft);
-        var cheekMouthRight = SmoothValue(pShape[(int)BlendShape.Index.MouthRight] * 2f, ref _lastMouthRight);
+        var cheekMouthLeft = SmoothValue(pShape[(int)BlendShape.Index.MouthLeft] * 4f, ref _lastMouthLeft);
+        var cheekMouthRight = SmoothValue(pShape[(int)BlendShape.Index.MouthRight] * 4f, ref _lastMouthRight);
 
         const float diffThreshold = 0.15f;
 
-        if (jawOpen < 0.2f)
+        // CheekPuffを検出したらロック
+        if (cheekPuff > 0.1f && jawOpen < 0.2f && mouthSmileSym < 0.2f)
         {
-            if (cheekPuff > 0.1f)
+            _cheekPuffDetected = true;
+        }
+
+        // CheekPuffが弱くなっても左右の補正を継続
+        if (_cheekPuffDetected)
+        {
+            if (cheekMouthLeft > cheekMouthRight + diffThreshold)
             {
-                if (cheekMouthLeft > cheekMouthRight + diffThreshold)
-                {
-                    SetParam(cheekPuff, UnifiedExpressions.CheekPuffLeft);
-                    SetParam(cheekPuff * 2f + cheekMouthLeft, UnifiedExpressions.CheekPuffRight);
-                }
-                else if (cheekMouthRight > cheekMouthLeft + diffThreshold)
-                {
-                    SetParam(cheekPuff, UnifiedExpressions.CheekPuffRight);
-                    SetParam(cheekPuff * 2f + cheekMouthRight, UnifiedExpressions.CheekPuffLeft);
-                }
-                else
-                {
-                    SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffLeft);
-                    SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffRight);
-                }
+                SetParam(cheekPuff, UnifiedExpressions.CheekPuffLeft);
+                SetParam(cheekPuff * 4f + cheekMouthLeft, UnifiedExpressions.CheekPuffRight);
+            }
+            else if (cheekMouthRight > cheekMouthLeft + diffThreshold)
+            {
+                SetParam(cheekPuff, UnifiedExpressions.CheekPuffRight);
+                SetParam(cheekPuff * 4f + cheekMouthRight, UnifiedExpressions.CheekPuffLeft);
             }
             else
             {
                 SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffLeft);
                 SetParam(cheekPuff * 2f, UnifiedExpressions.CheekPuffRight);
+            }
+
+            // CheekPuffが解除されたらロック解除
+            if (cheekPuff < 0.01f &&
+                cheekMouthLeft < 0.1f &&
+                cheekMouthRight < 0.1f)
+            {
+                _cheekPuffDetected = false;
             }
         }
         else
